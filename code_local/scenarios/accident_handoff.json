@@ -1,0 +1,19 @@
+{
+  "name": "小李在途中停驶，急单 U 需要交接",
+  "map_size_m": [500, 500],
+  "speed_mps": 6,
+  "handoff_service_s": 10,
+  "couriers": {
+    "li": {"name": "小李", "start_m": [30, 180], "leg": {"depart_at_s": 60, "to_m": [420, 180]}},
+    "wang": {"name": "小王", "start_m": [120, 180], "standby": true},
+    "zhao": {"name": "小赵", "start_m": [0, 420], "standby": true}
+  },
+  "orders": {
+    "U": {"owner_id": "li", "status": "picked_up", "dropoff_m": [420, 180], "deadline_s": 175}
+  },
+  "incident": {"id": "I1", "courier_id": "li", "occurred_at_s": 90},
+  "report": {"courier_id": "li", "received_at_s": 95, "text": "我送急单 U 的路上出了事故，车开不了了，急单已经取了，麻烦找人接一下。"},
+  "handoff_confirmation": {"courier_id": "li", "order_id": "U", "confirmed_at_s": 105, "can_handoff": true},
+  "dispatch_at_s": 110,
+  "handoff_receipt": {"order_id": "U", "from_courier_id": "li", "to_courier_id": "wang", "confirmed_at_s": 135}
+}

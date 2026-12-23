@@ -1,0 +1,45 @@
+[
+  {
+    "id": "clear-accident",
+    "title": "明确上报",
+    "patch": {},
+    "expected": {"status": "handoff_completed", "order_id": "U", "knowledge_id": "RS-HANDOFF-01"}
+  },
+  {
+    "id": "unclear-stop",
+    "title": "补报停驶原因",
+    "patch": {
+      "report": {"text": "我路上出了状况，先暂停一下，手里的餐送不了了。"},
+      "clarification_answers": {"incident_type": {"courier_id": "li", "confirmed_at_s": 99, "value": "courier_accident"}}
+    },
+    "expected": {"status": "handoff_completed", "order_id": "U", "knowledge_id": "RS-CASE-STOP-01", "clarifications": ["incident_type"]}
+  },
+  {
+    "id": "missing-order-id",
+    "title": "多单补报订单号",
+    "patch": {
+      "report": {"text": "路上出了事故。我手里有两笔餐，其中一单比较急，要交出去。"},
+      "orders": {"V": {"owner_id": "li", "status": "picked_up", "dropoff_m": [320, 180], "deadline_s": 220}},
+      "clarification_answers": {"order_id": {"courier_id": "li", "confirmed_at_s": 100, "value": "U"}}
+    },
+    "expected": {"status": "handoff_completed", "order_id": "U", "knowledge_id": "RS-ORDER-01", "clarifications": ["order_id"]}
+  },
+  {
+    "id": "handoff-denied",
+    "title": "骑手拒绝交接",
+    "patch": {
+      "report": {"text": "我送急单 U 的路上出了事故。这单餐品暂时取不出来，可能不能交接。"},
+      "handoff_confirmation": {"can_handoff": false}
+    },
+    "expected": {"status": "handoff_blocked", "order_id": null, "knowledge_id": "RS-CASE-BLOCKED-01"}
+  },
+  {
+    "id": "no-confirmation",
+    "title": "缺少交接确认",
+    "patch": {
+      "report": {"text": "骑车遇到事故，手上的餐需要找人接手。"},
+      "handoff_confirmation": null
+    },
+    "expected": {"status": "awaiting_confirmation", "order_id": null, "knowledge_id": "RS-HANDOFF-01"}
+  }
+]

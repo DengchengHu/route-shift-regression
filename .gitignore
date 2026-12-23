@@ -1,0 +1,6 @@
+.env
+.env.*
+.venv/
+route_env/
+__pycache__/
+*.py[cod]
