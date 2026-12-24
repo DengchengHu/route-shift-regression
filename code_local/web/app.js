@@ -7,6 +7,25 @@ const statusLabels = {
   error: ["执行中断", "error"],
 };
 const ragLabels = { paired: "配对运行", true: "开启", false: "关闭" };
+const eventLabels = {
+  scene_started: "初始派单",
+  incident_occurred: "骑手停驶",
+  report_received: "收到骑手上报",
+  knowledge_retrieved: "检索本地知识",
+  state_checked: "查询现场状态",
+  clarification_requested: "Agent 追问",
+  clarification_received: "收到澄清",
+  confirmation_received: "收到交接确认",
+  order_awaiting_handoff: "订单进入待交接",
+  draft_submitted: "提交交接草案",
+  no_feasible_handoff: "未找到可行交接方案",
+  instruction_issued: "发布交接指令",
+  courier_arrived: "接手骑手到场",
+  receipt_received: "收到交接回执",
+  receipt_rejected: "回执被拒绝",
+  handoff_completed: "完成交接",
+};
+const queryLabels = { rider_state: "查询骑手状态", nearby_couriers: "查询周边骑手" };
 const caseTitles = new Map();
 
 const form = byId("run-form");
@@ -270,6 +289,77 @@ form.addEventListener("submit", async (event) => {
   }
 });
 
+function describeEvent(event, couriers) {
+  if (event.instruction) {
+    const { order_id, from_courier_id, to_courier_id } = event.instruction;
+    const source = couriers?.[from_courier_id]?.name ?? from_courier_id;
+    const target = couriers?.[to_courier_id]?.name ?? to_courier_id;
+    return "订单 " + order_id + " 由" + source + "交给" + target + "。";
+  }
+  if (event.kind === "confirmation_received") {
+    return "订单 " + event.order_id + (event.can_handoff ? " 可以交接。" : " 无法交接。");
+  }
+  return event.text ?? event.question ?? event.reason ?? "";
+}
+
+function renderTimeline(events, failureRow, couriers) {
+  if (!Array.isArray(events) || !events.length) {
+    message("failure-message", "该次运行没有可显示的事件。");
+    return;
+  }
+  const list = byId("timeline-events");
+  const locate = byId("locate-failure");
+  const hasFailure = Number.isInteger(failureRow) && failureRow >= 0 && failureRow < events.length;
+  let selected;
+
+  function selectEvent(index) {
+    const event = events[index];
+    const { button, label, time } = entries[index];
+    selected?.removeAttribute("aria-current");
+    selected = button;
+    selected.setAttribute("aria-current", "step");
+    byId("selected-event-time").textContent = time;
+    byId("selected-event-title").textContent = label;
+    const description = describeEvent(event, couriers);
+    const summary = byId("selected-event-description");
+    summary.textContent = description;
+    summary.hidden = !description;
+    byId("failure-event").textContent = JSON.stringify(event, null, 2);
+  }
+
+  function centerSelected() {
+    const row = selected.parentElement;
+    list.scrollTop = row.offsetTop - (list.clientHeight - row.offsetHeight) / 2;
+  }
+
+  const entries = events.map((event, index) => {
+    const isFailure = hasFailure && index === failureRow;
+    const row = element("li", undefined, isFailure ? "timeline-entry is-failure" : "timeline-entry");
+    const button = element("button", undefined, "timeline-button");
+    button.type = "button";
+    button.setAttribute("aria-controls", "event-detail");
+    const label = queryLabels[event.tool] ?? eventLabels[event.kind] ?? event.kind;
+    const time = Number.isFinite(event.t_s) ? "第 " + event.t_s + " 秒" : "时间未知";
+    button.append(element("span", time, "event-time"), element("span", label, "timeline-label"));
+    if (isFailure) button.append(element("span", "失败定位", "badge badge-error"));
+    button.addEventListener("click", () => selectEvent(index));
+    row.append(button);
+    return { row, button, label, time };
+  });
+
+  list.replaceChildren(...entries.map(({ row }) => row));
+  locate.hidden = !hasFailure;
+  locate.onclick = hasFailure ? () => {
+    selectEvent(failureRow);
+    centerSelected();
+    selected.focus({ preventScroll: true });
+  } : null;
+  message("failure-message", hasFailure ? "" : "本次断言没有记录具体的失败位置。");
+  byId("failure-timeline").hidden = false;
+  selectEvent(hasFailure ? failureRow : 0);
+  centerSelected();
+}
+
 async function showFailure(runId, row, title) {
   failureRequest?.abort();
   failureRequest = new AbortController();
@@ -277,23 +367,20 @@ async function showFailure(runId, row, title) {
   byId("failure-title").textContent = title + " · 失败详情";
   byId("failure-meta").textContent = "RAG " + ragLabels[row.rag] + " · " + row.elapsed_ms + " ms";
   byId("failure-reasons").replaceChildren(...row.failures.map((reason) => element("li", reason)));
-  const eventView = byId("failure-event");
-  eventView.hidden = true;
+  byId("failure-timeline").hidden = true;
+  byId("event-json").open = false;
+  const locate = byId("locate-failure");
+  locate.hidden = true;
+  locate.onclick = null;
   message("failure-message", "正在加载事件…");
   dialog.showModal();
+  dialog.scrollTop = 0;
 
   try {
     const path = "runs/" + encodeURIComponent(runId) + "/cases/" + encodeURIComponent(row.case) + "?rag=" + row.rag;
     const result = await request(path, { signal });
     if (signal.aborted) return;
-    const event = result.report?.timeline?.[result.failure_row];
-    if (event) {
-      message("failure-message", "仿真第 " + event.t_s + " 秒 · " + event.kind);
-      eventView.textContent = JSON.stringify(event, null, 2);
-      eventView.hidden = false;
-    } else {
-      message("failure-message", "此结果没有可定位的事件。");
-    }
+    renderTimeline(result.report?.timeline, result.failure_row, result.report?.couriers);
   } catch (error) {
     if (!signal.aborted) message("failure-message", error.message, true);
   }
