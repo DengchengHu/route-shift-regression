@@ -1,6 +1,6 @@
 # RouteShift Regression
 
-RouteShift 的独立配送调度回归测试工具。使用固定场景验证骑手事故上报、关键信息补齐、交接指令和回执处理，并通过地图与事件时间轴回放失败过程。
+RouteShift 的独立配送调度回归测试工具。使用固定场景验证骑手事故上报、关键信息补齐、交接指令和回执处理。Web 端提供运行配置、进度、结果和失败事件查询，桌面端提供地图与事件时间轴回放。
 
 ## 快速开始
 
@@ -11,6 +11,18 @@ python -m pip install -r requirements.txt
 docker compose -f code_local/compose.regression.yml up -d --wait
 python -m uvicorn code_local.regression_api:app --host 127.0.0.1 --port 8000
 ```
+
+### Web 回归台
+
+服务启动后打开 [Web 回归台](http://127.0.0.1:8000/web/)。
+
+1. 保持「全部用例」和「离线规则」，点击「执行回归」。离线规则模式无需模型 API 密钥。
+2. 选「明确上报」，勾选「模拟丢失交接回执」后再次执行。点击失败行的「查看详情」，核对断言和对应事件。
+3. 从「运行历史」选择批次，查看该批次已保存的结果。
+
+页面由 FastAPI 在 `/web/` 提供，使用 HTML、CSS 和 Fetch。提交运行后按运行 ID 轮询结果，批次结束后停止轮询。
+
+### PyQt6 桌面端
 
 在另一终端打开测试窗口。
 

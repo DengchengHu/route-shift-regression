@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RouteShift · 调度回归台</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <span class="wordmark">RouteShift</span>
+      <a class="docs-link" href="../docs" target="_blank" rel="noopener">API 文档 <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+
+  <main class="shell">
+    <div class="page-heading">
+      <h1>调度回归台</h1>
+      <p>批量验证事故交接用例，查看断言结果和失败事件。</p>
+    </div>
+
+    <div class="workspace">
+      <aside class="sidebar" aria-label="运行配置与历史">
+        <section class="panel config" aria-labelledby="config-title">
+          <h2 id="config-title">新建运行</h2>
+          <form id="run-form">
+            <label class="field" for="case-select">测试用例
+              <select id="case-select" name="case_id" disabled>
+                <option value="">全部用例</option>
+              </select>
+            </label>
+            <div class="field-pair">
+              <label class="field" for="mode">推理模式
+                <select id="mode" name="mode">
+                  <option value="local">离线规则</option>
+                  <option value="model">豆包</option>
+                </select>
+              </label>
+              <label class="field" for="rag">RAG
+                <select id="rag" name="rag">
+                  <option value="paired">配对运行</option>
+                  <option value="true">开启</option>
+                  <option value="false">关闭</option>
+                </select>
+              </label>
+            </div>
+            <label class="field" for="seed">场景种子
+              <input id="seed" name="seed" type="number" min="0" max="4294967295" step="1" placeholder="留空使用固定场景">
+            </label>
+            <label class="check-field">
+              <input type="checkbox" name="drop_receipt">
+              <span>模拟丢失交接回执</span>
+            </label>
+            <button id="submit-run" class="primary" type="submit" disabled>执行回归</button>
+            <p id="form-message" class="message" role="status">正在加载用例…</p>
+            <button id="retry-cases" class="text-button" type="button" hidden>重试加载用例</button>
+          </form>
+        </section>
+
+        <section class="panel history" aria-labelledby="history-title">
+          <div class="section-heading">
+            <h2 id="history-title">运行历史</h2>
+            <button id="refresh-history" class="text-button" type="button">刷新</button>
+          </div>
+          <p id="history-message" class="message" role="status">正在加载历史…</p>
+          <ul id="history-list" class="history-list"></ul>
+        </section>
+      </aside>
+
+      <section class="panel results" aria-labelledby="results-title">
+        <div class="section-heading">
+          <h2 id="results-title">运行结果</h2>
+          <span id="run-status" class="badge" role="status">待运行</span>
+        </div>
+        <div id="run-meta" class="run-meta" hidden>
+          <span>运行 ID <code id="run-id"></code></span>
+          <span id="run-config"></span>
+        </div>
+
+        <div class="metrics">
+          <div class="metric"><span>执行进度</span><strong id="completed-count">—</strong></div>
+          <div class="metric"><span>通过</span><strong id="passed-count" class="success-text">—</strong></div>
+          <div class="metric"><span>失败</span><strong id="failed-count" class="error-text">—</strong></div>
+        </div>
+        <progress id="run-progress" aria-label="用例执行进度" max="1" value="0" hidden></progress>
+
+        <div id="run-error" class="run-error" hidden>
+          <p id="run-error-text" role="alert"></p>
+          <button id="retry-run" class="text-button" type="button" hidden>重试查询</button>
+        </div>
+
+        <div id="result-empty" class="empty-state">
+          <p>暂无运行结果</p>
+          <span>发起一次回归，或从历史记录打开批次结果。</span>
+        </div>
+        <div id="results-table" class="table-container" hidden>
+          <table>
+            <caption class="visually-hidden">逐用例回归结果</caption>
+            <thead><tr>
+              <th scope="col">用例</th>
+              <th scope="col">RAG</th>
+              <th scope="col">判定</th>
+              <th scope="col">耗时</th>
+              <th scope="col">失败原因</th>
+            </tr></thead>
+            <tbody id="result-rows"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="failure-dialog" aria-labelledby="failure-title">
+    <div class="section-heading">
+      <h2 id="failure-title">失败详情</h2>
+      <form method="dialog">
+        <button class="text-button" type="submit" autofocus>关闭</button>
+      </form>
+    </div>
+    <p id="failure-meta" class="message"></p>
+    <ul id="failure-reasons" class="failure-reasons"></ul>
+    <h3>失败事件</h3>
+    <p id="failure-message" class="message" role="status"></p>
+    <pre id="failure-event" hidden></pre>
+  </dialog>
+</body>
+</html>

@@ -3,10 +3,12 @@
 import json
 import logging
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Literal
 from uuid import UUID, uuid4
 
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Query
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
 from .ark import open_ark_client
@@ -58,6 +60,7 @@ def create_app(store=None) -> FastAPI:
         yield
 
     api = FastAPI(title="RouteShift 调度回归", lifespan=lifespan)
+    api.mount("/web", StaticFiles(directory=Path(__file__).with_name("web"), html=True), name="web")
 
     @api.get("/cases")
     def list_cases():
