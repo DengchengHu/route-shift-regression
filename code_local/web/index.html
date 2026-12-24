@@ -121,9 +121,25 @@
     </div>
     <p id="failure-meta" class="message"></p>
     <ul id="failure-reasons" class="failure-reasons"></ul>
-    <h3>失败事件</h3>
-    <p id="failure-message" class="message" role="status"></p>
-    <pre id="failure-event" hidden></pre>
+    <section aria-labelledby="timeline-title">
+      <div class="section-heading">
+        <h3 id="timeline-title">事件时间轴</h3>
+        <button id="locate-failure" class="text-button" type="button" hidden>定位失败事件</button>
+      </div>
+      <p id="failure-message" class="message" role="status"></p>
+      <div id="failure-timeline" class="timeline-layout" hidden>
+        <ol id="timeline-events" class="timeline-list" aria-label="仿真事件"></ol>
+        <section id="event-detail" class="event-detail" aria-labelledby="selected-event-title">
+          <p id="selected-event-time" class="event-time"></p>
+          <h4 id="selected-event-title"></h4>
+          <p id="selected-event-description" class="event-description" hidden></p>
+          <details id="event-json">
+            <summary>原始事件 JSON</summary>
+            <pre id="failure-event"></pre>
+          </details>
+        </section>
+      </div>
+    </section>
   </dialog>
 </body>
 </html>
