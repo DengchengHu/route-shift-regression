@@ -46,6 +46,15 @@ class RegressionApiTests(unittest.TestCase):
         self.store = MemoryRunStore()
         self.app = create_app(self.store)
 
+    def test_web_console_serves_page_and_assets(self):
+        with TestClient(self.app) as client:
+            page = client.get("/web")
+            self.assertEqual(page.url.path, "/web/")
+            self.assertIn('src="./app.js"', page.text)
+            self.assertIn('href="./style.css"', page.text)
+            for path in ("/web/app.js", "/web/style.css"):
+                self.assertEqual(client.get(path).status_code, 200)
+
     def test_run_drills_down_to_failed_case_and_keeps_history(self):
         with TestClient(self.app) as client:
             queued = client.post("/runs", json={"case_ids": ["clear-accident"], "drop_receipt": True})
